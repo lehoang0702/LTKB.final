@@ -1,0 +1,27 @@
+# Cấu hình logrotate tầng OS phục vụ thực nghiệm KB2a trên VM1 (copy tới /etc/logrotate.d/ltkb)
+/var/log/ltkb-demo.log {
+    daily
+    maxsize 1M
+    rotate 4
+    missingok
+    notifempty
+    compress
+    copytruncate
+    dateext
+    dateformat -%Y%m%d-%s
+}
+
+# Mẫu tham khảo áp dụng nén & xoay vòng bổ sung cho Nginx khi vận hành dài hạn:
+# /var/log/nginx/*.log {
+#     daily
+#     maxsize 10M
+#     rotate 14
+#     missingok
+#     notifempty
+#     compress
+#     delaycompress
+#     sharedscripts
+#     postrotate
+#         [ -s /run/nginx.pid ] && kill -USR1 "$(cat /run/nginx.pid)" || true
+#     endscript
+# }

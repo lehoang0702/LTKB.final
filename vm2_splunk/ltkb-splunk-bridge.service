@@ -1,0 +1,18 @@
+[Unit]
+Description=LTKB Splunk API Bridge (TV2 Adapter)
+After=network.target Splunkd.service
+
+[Service]
+Type=simple
+User=ubuntu
+Environment="SPLUNK_URL=https://127.0.0.1:8089"
+Environment="SPLUNK_USER=admin"
+Environment="SPLUNK_PASS=change-this-splunk-password"
+Environment="BRIDGE_DB=/opt/ltkb/bridge.db"
+Environment="PROTECTED_IPS=127.0.0.1,192.168.122.1,192.168.122.101,192.168.122.102"
+ExecStart=/usr/bin/python3 /opt/ltkb/splunk_bridge.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

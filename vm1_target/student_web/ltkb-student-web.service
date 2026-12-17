@@ -1,0 +1,22 @@
+[Unit]
+Description=LTKB Student Score Web Application (VM1 Target)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=adm
+Environment="PYTHONUNBUFFERED=1"
+Environment="STUDENT_DB_PATH=/var/lib/ltkb-web/students.db"
+Environment="APP_LOG_PATH=/var/log/student-web/app.log"
+Environment="DB_AUDIT_LOG_PATH=/var/log/student-web/db_audit.log"
+Environment="APP_LOG_MAX_BYTES=5242880"
+Environment="APP_LOG_BACKUP_COUNT=3"
+Environment="WEB_HOST=127.0.0.1"
+Environment="WEB_PORT=5000"
+ExecStart=/usr/bin/python3 /opt/ltkb/student_web/app.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

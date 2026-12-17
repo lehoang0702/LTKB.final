@@ -1,0 +1,23 @@
+=== ĐỊA CHỈ IP 3 MÁY ẢO ===
+VM1 - ubuntu-target (Web học sinh): 192.168.122.101 -> http://192.168.122.101/
+VM2 - ubuntu-logserver (Splunk & SOAR): 192.168.122.102 -> http://192.168.122.102:8000/
+VM3 - kali-attacker (Máy kiểm thử): 192.168.122.104
+
+=== DANH SÁCH TÀI KHOẢN WEBSITE ===
+Quản trị viên: admin,Admin@2026
+Giáo viên: giaovien,Gv@2026
+Học sinh #01 - Nguyễn Văn An: hs01,Hs@2026
+Học sinh #02 - Trần Thị Bình: hs02,Hs@2026
+Học sinh #03 - Lê Hoàng Cường: hs03,Hs@2026
+Học sinh #04 - Phạm Minh Dũng: hs04,Hs@2026
+Học sinh #05 - Hoàng Thị Hà: hs05,Hs@2026
+Học sinh #06 - Vũ Đức Hải: hs06,Hs@2026
+Học sinh #07 - Đặng Thu Hương: hs07,Hs@2026
+Học sinh #08 - Bùi Quang Huy: hs08,Hs@2026
+Học sinh #09 - Đỗ Ngọc Khánh: hs09,Hs@2026
+Học sinh #10 - Ngô Thị Lan: hs10,Hs@2026
+Học sinh #11 - Dương Quốc Long: hs11,Hs@2026
+Học sinh #12 - Lý Thảo My: hs12,Hs@2026
+Học sinh #13 - Phan Tuấn Nam: hs13,Hs@2026
+Học sinh #14 - Tạ Bảo Ngọc: hs14,Hs@2026
+Học sinh #15 - Trịnh Gia Phúc: hs15,Hs@2026

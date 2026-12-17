@@ -1,0 +1,15 @@
+[Unit]
+Description=LTKB Target Response API (TV1)
+After=network.target ufw.service
+
+[Service]
+Type=simple
+User=root
+Environment="RESPONSE_API_KEY=change-this-response-api-key"
+Environment="PROTECTED_IPS=127.0.0.1,192.168.122.1,192.168.122.101,192.168.122.102"
+ExecStart=/usr/bin/python3 /opt/ltkb/response_api.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,82 @@
+<dashboard version="1.1">
+  <label>LTKB - Quan ly Logs Tap trung &amp; Canh bao SOAR</label>
+  <description>Giam sat da nguon (KB1), vong doi &amp; kiem toan CSDL (KB2), phat hien Brute-Force Web (KB3)</description>
+  <row>
+    <panel>
+      <title>Tong so ban ghi log theo nguon (sourcetype)</title>
+      <chart>
+        <search>
+          <query>index=main | stats count by sourcetype | sort -count</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Luu luong log theo thoi gian</title>
+      <chart>
+        <search>
+          <query>index=main | timechart span=1m count by sourcetype</query>
+          <earliest>-60m@m</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="charting.chart">line</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>KB1 - Ban tin Syslog RFC 5424 gan nhat</title>
+      <table>
+        <search>
+          <query>index=main sourcetype=syslog | head 20 | table _time, host, _raw</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>KB2 - Nhat ky kiem toan CSDL (before -&gt; after)</title>
+      <table>
+        <search>
+          <query>index=main sourcetype=student_db_audit | head 30 | table _time, level, op, table, record_id, actor, src_ip, before, after</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>KB3 - Top IP dang nhap /login that bai</title>
+      <chart>
+        <search>
+          <query>index=main sourcetype=student_web_app event=login_failed | stats count as failed_attempts by src_ip | sort -failed_attempts</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>KB3 - Nhat ky login_failed &amp; forbidden_access gan nhat</title>
+      <table>
+        <search>
+          <query>index=main sourcetype=student_web_app (event=login_failed OR event=forbidden_access) | head 30 | table _time, event, src_ip, user, status, path, detail</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</dashboard>

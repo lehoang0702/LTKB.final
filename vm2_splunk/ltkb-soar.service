@@ -1,0 +1,14 @@
+[Unit]
+Description=LTKB SOAR Worker (Log Server Polling + Splunk Webhook Auto-Block)
+After=network.target ltkb-splunk-bridge.service Splunkd.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/ltkb
+ExecStart=/usr/bin/python3 -u /home/ubuntu/ltkb/soar_worker.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

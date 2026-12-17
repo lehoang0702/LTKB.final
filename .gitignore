@@ -1,0 +1,26 @@
+# Biến môi trường & khóa bí mật
+.env
+
+# Dữ liệu runtime, log & lưu trữ
+soar_events.csv
+soar_events*.gz
+attack_timestamps.txt
+archive/
+*.db
+*.db-wal
+*.db-shm
+
+# Gói cài đặt tải về
+*.rpm
+*.deb
+*.tgz
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Báo cáo (giữ local, không đẩy lên repo công khai)
+report/
+
+# Khác
+.DS_Store
