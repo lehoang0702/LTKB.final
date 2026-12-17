@@ -1,5 +1,6 @@
 # Cấu hình logrotate tầng OS phục vụ thực nghiệm KB2a trên VM1 (copy tới /etc/logrotate.d/ltkb)
 /var/log/ltkb-demo.log {
+    su root syslog
     daily
     maxsize 1M
     rotate 4

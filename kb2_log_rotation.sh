@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
 # KB2a: Kiểm thử Log Rotation tầng ứng dụng (student_web/app.log) và tầng OS (logrotate).
-# Chạy trên VM1 (ubuntu-target): sudo ./kb2_log_rotation.sh [SO_REQUEST] [URL]
+# Chạy trên VM1 (ubuntu-target): sudo ./kb2_log_rotation.sh [SO_REQUEST] [URL] [DELAY_MS]
 set -eu
 
 COUNT="${1:-2000}"
 URL="${2:-http://127.0.0.1:5000}"
+DELAY_MS="${3:-8}"
 RUN_ID="$(date -u +%Y%m%d_%H%M%S)"
 
-echo ">>> [KB2a] Đang gửi ${COUNT} HTTP request tới ${URL} (run_id=${RUN_ID}) để kích hoạt RotatingFileHandler..."
-python3 - "$COUNT" "$URL" "$RUN_ID" <<'PY'
+echo ">>> [KB2a] Đang gửi ${COUNT} HTTP request tới ${URL} (run_id=${RUN_ID}, delay=${DELAY_MS}ms) để kích hoạt RotatingFileHandler..."
+python3 - "$COUNT" "$URL" "$RUN_ID" "$DELAY_MS" <<'PY'
 import http.client
 import sys
+import time
 import urllib.parse
 
 count = int(sys.argv[1])
 url = urllib.parse.urlparse(sys.argv[2])
 run_id = sys.argv[3]
+delay_s = max(0.0, float(sys.argv[4]) / 1000.0)
 host = url.hostname or "127.0.0.1"
 port = url.port or (443 if url.scheme == "https" else 80)
 pad = "a" * 180
@@ -34,6 +37,8 @@ for i in range(1, count + 1):
         except (http.client.HTTPException, OSError):
             conn.close()
             conn = http.client.HTTPConnection(host, port, timeout=5)
+    if delay_s > 0:
+        time.sleep(delay_s)
 conn.close()
 print(f"Đã gửi thành công {ok}/{count} request.")
 PY
