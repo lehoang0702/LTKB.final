@@ -446,33 +446,48 @@ class TestSoarAndBridge(unittest.TestCase):
     def test_soar_playbook_and_cross_source_guard(self) -> None:
         pb, ttl = soar_worker.resolve_playbook("KB3 - Web Login Brute-Force (/login)")
         self.assertEqual(pb, "KB3_WEB_BRUTE_FORCE")
-        self.assertEqual(ttl, 60)
+        self.assertEqual(ttl, 0)
 
-        with patch.object(soar_worker, "block_ip", return_value="blocked") as mock_blk:
-            a1 = {
-                "id": "1",
-                "alert_type": "WEB_BRUTE_FORCE",
-                "severity": "MEDIUM",
-                "host": "ubuntu-target",
-                "src_ip": "192.168.122.104",
-                "detail": "5 failed logins",
-                "created_at": "2026-12-16T09:00:00+00:00",
-            }
-            r1 = soar_worker.handle_alert(a1, soar_worker._RECENTLY_BLOCKED, source="Log Server")
-            self.assertEqual(r1["block_status"], "blocked")
-            self.assertEqual(r1["ttl"], 60)
+        a1 = {
+            "id": "1",
+            "alert_type": "WEB_BRUTE_FORCE",
+            "severity": "MEDIUM",
+            "host": "ubuntu-target",
+            "src_ip": "192.168.122.104",
+            "detail": "5 failed logins",
+            "created_at": "2026-12-16T09:00:00+00:00",
+        }
+        with patch.object(soar_worker, "block_ip", return_value="blocked") as mock_blk_default:
+            r_def = soar_worker.handle_alert(a1, soar_worker._RECENTLY_BLOCKED, source="Log Server")
+            self.assertEqual(r_def["block_status"], "blocked")
+            self.assertEqual(r_def["ttl"], 0)
+            self.assertEqual(mock_blk_default.call_count, 1)
 
-            # Nguồn Splunk Webhook bắn sau không bị kích hoạt kép với playbook TTL > 0
-            r2 = soar_worker.handle_alert(a1, soar_worker._RECENTLY_BLOCKED, source="Splunk Webhook")
-            self.assertEqual(r2["block_status"], "skipped_cooldown")
-            self.assertEqual(mock_blk.call_count, 1)
+        soar_worker._RECENTLY_BLOCKED.clear()
+        soar_worker._RECENT_BLOCK_TTL.clear()
+        soar_worker._TEMP_BLOCK_CROSS_SOURCE_GUARD.clear()
 
-            # Cảnh báo mặc định vĩnh viễn (ttl=0) vẫn được phép nâng cấp ngay
-            a_perm = {**a1, "id": "2", "alert_type": "DEFAULT_CONTAINMENT"}
-            r3 = soar_worker.handle_alert(a_perm, soar_worker._RECENTLY_BLOCKED, source="Splunk Webhook")
-            self.assertEqual(r3["block_status"], "blocked")
-            self.assertEqual(r3["ttl"], 0)
-            self.assertEqual(mock_blk.call_count, 2)
+        with patch.object(soar_worker.cfg, "BRUTE_FORCE_BLOCK_TTL", 60):
+            pb_tmp, ttl_tmp = soar_worker.resolve_playbook("KB3 - Web Login Brute-Force (/login)")
+            self.assertEqual(pb_tmp, "KB3_WEB_BRUTE_FORCE")
+            self.assertEqual(ttl_tmp, 60)
+
+            with patch.object(soar_worker, "block_ip", return_value="blocked") as mock_blk:
+                r1 = soar_worker.handle_alert(a1, soar_worker._RECENTLY_BLOCKED, source="Log Server")
+                self.assertEqual(r1["block_status"], "blocked")
+                self.assertEqual(r1["ttl"], 60)
+
+                # Nguồn Splunk Webhook bắn sau không bị kích hoạt kép với playbook TTL > 0
+                r2 = soar_worker.handle_alert(a1, soar_worker._RECENTLY_BLOCKED, source="Splunk Webhook")
+                self.assertEqual(r2["block_status"], "skipped_cooldown")
+                self.assertEqual(mock_blk.call_count, 1)
+
+                # Cảnh báo mặc định vĩnh viễn (ttl=0) vẫn được phép nâng cấp ngay
+                a_perm = {**a1, "id": "2", "alert_type": "DEFAULT_CONTAINMENT"}
+                r3 = soar_worker.handle_alert(a_perm, soar_worker._RECENTLY_BLOCKED, source="Splunk Webhook")
+                self.assertEqual(r3["block_status"], "blocked")
+                self.assertEqual(r3["ttl"], 0)
+                self.assertEqual(mock_blk.call_count, 2)
 
     def test_bridge_normalize_detect_and_api_filters(self) -> None:
         rec_audit = splunk_bridge._normalize(

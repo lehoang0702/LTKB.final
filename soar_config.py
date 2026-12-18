@@ -29,8 +29,8 @@ WHITELIST_IPS = {x.strip() for x in os.getenv(
     "SOAR_WHITELIST", "127.0.0.1,192.168.122.1,192.168.122.101,192.168.122.102").split(",") if x.strip()}
 # Không chặn lặp lại cùng một IP trong khoảng này (giây)
 BLOCK_COOLDOWN = int(os.getenv("BLOCK_COOLDOWN", "10"))
-# Thời gian tạm chặn cho KB3 Web Login Brute-Force (giây; 0 = chặn vĩnh viễn)
-BRUTE_FORCE_BLOCK_TTL = max(0, int(os.getenv("BRUTE_FORCE_BLOCK_TTL", "60")))
+# Thời gian chặn cho KB3 Web Login Brute-Force (giây; 0 = chặn vĩnh viễn, mặc định 0)
+BRUTE_FORCE_BLOCK_TTL = max(0, int(os.getenv("BRUTE_FORCE_BLOCK_TTL", "0")))
 
 # Cấu hình SOAR Webhook (nhận cảnh báo từ Splunk) và chế độ chạy
 WEBHOOK_HOST = os.getenv("WEBHOOK_HOST", "127.0.0.1")

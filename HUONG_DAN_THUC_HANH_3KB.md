@@ -182,7 +182,7 @@ Chạy lần lượt trên **VM2** (`cd ~/ltkb`):
 
 ## 5. Kịch bản 3 (KB3): Phát hiện & Cô lập Brute-Force đăng nhập Web với Burp Suite Intruder (~3 phút)
 
-**Mục tiêu:** Gửi tối thiểu **5 lần đăng nhập thất bại (`HTTP 401`, `event=login_failed`) trong vòng 60 giây** tới `/login` *(Splunk Bridge phát hiện trong cửa sổ 60s; Splunk Scheduled Alert dự phòng quét mỗi phút với cửa sổ 5 phút)* → Splunk/Bridge kích hoạt `WEB_BRUTE_FORCE` → SOAR **tạm chặn IP Kali trong 60 giây** qua UFW, sau đó tự động gỡ chặn khi hết TTL.
+**Mục tiêu:** Gửi tối thiểu **5 lần đăng nhập thất bại (`HTTP 401`, `event=login_failed`) trong vòng 60 giây** tới `/login` *(Splunk Bridge phát hiện trong cửa sổ 60s; Splunk Scheduled Alert dự phòng quét mỗi phút với cửa sổ 5 phút)* → Splunk/Bridge kích hoạt `WEB_BRUTE_FORCE` → SOAR **chặn vĩnh viễn IP Kali** qua UFW cho tới khi quản trị viên gỡ thủ công.
 
 > Đảm bảo trước khi chạy KB3, IP `192.168.122.104` **không** nằm trong blacklist (`python3 ~/ltkb/ip_ctl.py unblock --all` trên VM2).
 
@@ -206,21 +206,21 @@ Chạy lần lượt trên **VM2** (`cd ~/ltkb`):
 ```
 → Các request đầu trả `HTTP 401`, các request cuối trả `HTTP 000` (timeout do bị UFW chặn).
 
-### Kiểm chứng phát hiện, chặn tạm 60s & tự phục hồi
+### Kiểm chứng phát hiện, chặn vĩnh viễn & gỡ chặn thủ công
 1. **Trên Splunk Search:**
    ```spl
    index=main host="ubuntu-target" sourcetype=student_web_app "event=login_failed" 192.168.122.104
    ```
    → Thấy `>= 5` sự kiện `event=login_failed src_ip=192.168.122.104 status=401 user=admin`.
 2. **Trên VM2 Terminal 1 (`journalctl -u ltkb-soar -f`):**
-   - `Playbook: KB3_WEB_BRUTE_FORCE (tạm chặn 60s)`
+   - `Playbook: KB3_WEB_BRUTE_FORCE (chặn vĩnh viễn)`
    - `Phản ứng SOAR: blocked`
-3. **Kiểm tra TTL đếm ngược & tự gỡ chặn trên VM2 Terminal 2:**
+3. **Kiểm tra trạng thái chặn vĩnh viễn & gỡ chặn thủ công trên VM2 Terminal 2:**
    ```bash
    python3 ~/ltkb/ip_ctl.py list
    ```
-   → Thấy `192.168.122.104 | còn <N>s | lý do: WEB_BRUTE_FORCE`.
-   Đợi hết **60 giây**, chạy lại `python3 ~/ltkb/ip_ctl.py list` → `(blacklist đang trống)`, và trên Kali truy cập lại `http://192.168.122.101/login` đã hoạt động bình thường.
+   → Thấy `192.168.122.104 | vĩnh viễn | lý do: WEB_BRUTE_FORCE`.
+   Sau khi kiểm chứng, chạy `python3 ~/ltkb/ip_ctl.py unblock --all` rồi `python3 ~/ltkb/ip_ctl.py list` → `(blacklist đang trống)`, và trên Kali truy cập lại `http://192.168.122.101/login` đã hoạt động bình thường.
 4. **Xem bảng đo độ trễ phản ứng SOAR:**
    ```bash
    column -t -s, ~/ltkb/soar_events.csv

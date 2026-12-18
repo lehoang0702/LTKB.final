@@ -50,7 +50,7 @@ flowchart LR
   RSY["VM1 rsyslog (local0.*)"] -->|"TCP :5514 (RFC 5424 + queue)"| SPL
   NGX & WEB & OS["VM1 auth.log · ufw.log<br/>+ logrotate (.gz)"] -->|"Splunk Forwarder (:9997)"| SPL["VM2 Splunk Enterprise<br/>indexes.conf · props.conf · Dashboard"]
   SPL -->|"REST Poll (:8089)"| BR["VM2 splunk_bridge.py (:8080)<br/>SQLite bridge.db"]
-  SPL -->|"Alert Webhook (:5050)"| SOAR["VM2 soar_worker.py<br/>KB3 tạm chặn 60s"]
+  SPL -->|"Alert Webhook (:5050)"| SOAR["VM2 soar_worker.py<br/>KB3 chặn vĩnh viễn"]
   BR -->|"Poll /api/alerts"| SOAR
   BR & SOAR --> ARC["VM2 log_archive.py<br/>.jsonl.gz · manifest HMAC-SHA256<br/>prune bridge.db · rotate CSV"]
   SOAR & CLI["VM2 ip_ctl.py (CLI)"] -->|"POST /api/block (X-API-Key)"| RAPI["VM1 response_api.py (:5001)"]
@@ -463,13 +463,13 @@ Xem hướng dẫn thao tác chi tiết từng bước trong [HUONG_DAN_THUC_HAN
 |---|---|---|---|
 | **KB1** | **Quản lý log** *(Thu thập & Độ tin cậy)* | Kiểm tra NTP (`timedatectl`); gửi `rsyslog` TCP (`local0.warn`) từ VM1; giả lập router gửi RFC 5424 từ VM3; chạy `python3 kb1_syslog_test.py --proto both --count 5000` | Bảng đối chiếu `số gửi / số nhận / % mất gói` (TCP vs UDP) trên Splunk; Dashboard hiển thị đủ 7 `sourcetype` qua 4 lớp mạng |
 | **KB2** | **Quản lý log** *(Vòng đời, Toàn vẹn & DB Audit)* | **2a:** Chạy `sudo ./kb2_log_rotation.sh` trên VM1 (App `128 KB × 4` tệp + OS `logrotate` `.gz`); kiểm tra `btool indexes`; chạy `log_archive.py` (`archive`, `verify`, diễn tập `TAMPERED`/`CHAIN_BROKEN`, `purge`, `prune-db --rotate-csv`). **2b:** Sửa điểm & reset mật khẩu trên Web | `ls -lh` thấy cắt & xóa tệp cũ, `.gz` giảm `>90%`; Splunk đếm đủ `2000/2000`; `log_archive.py` bắt đủ `OK / TAMPERED / CHAIN_BROKEN / PURGED`; bảng `student_db_audit` rõ `before → after` |
-| **KB3** | **Khai thác & SOAR** *(Web Brute-Force)* | Dùng **Burp Suite Intruder** trên Kali (hoặc `kb3_web_bruteforce.sh`) thử `≥ 5` mật khẩu sai vào `/login` trong 60s | Splunk/Bridge kích hoạt `WEB_BRUTE_FORCE` → SOAR **tạm chặn 60s** qua UFW → Burp báo timeout → `ip_ctl.py list` đếm ngược TTL và tự gỡ chặn sau 60s |
+| **KB3** | **Khai thác & SOAR** *(Web Brute-Force)* | Dùng **Burp Suite Intruder** trên Kali (hoặc `kb3_web_bruteforce.sh`) thử `≥ 5` mật khẩu sai vào `/login` trong 60s | Splunk/Bridge kích hoạt `WEB_BRUTE_FORCE` → SOAR **chặn vĩnh viễn** qua UFW → Burp báo timeout → `ip_ctl.py list` hiện `vĩnh viễn` và gỡ thủ công bằng `ip_ctl.py unblock` |
 
 ### Cơ chế phát hiện kép & phản ứng SOAR cho KB3
 1. **Luồng nhanh (`splunk_bridge.py`):** Poll Splunk mỗi `2s` → đếm `source='student_web' AND event_type='login_failed'` theo `src_ip`; đạt `≥ 5` lần trong cửa sổ **60 giây** (cooldown `60s`) → tạo alert `WEB_BRUTE_FORCE` → `soar_worker.py` poll mỗi `2s` và chặn ngay.
 2. **Luồng SIEM chuẩn (`savedsearches.conf`):** Scheduled Alert `KB3 - Web Login Brute-Force (/login)` chạy mỗi phút (`* * * * *`), quét cửa sổ `-5m@m` (suppress `5m` theo `src_ip`), kích hoạt Webhook `POST http://127.0.0.1:5050/webhook/splunk?token=...`.
 3. **Playbook & Chống chặn trùng (`soar_worker.py`):**
-   - `KB3_WEB_BRUTE_FORCE`: chặn tạm thời `BRUTE_FORCE_BLOCK_TTL` giây (mặc định `60s`, đặt `0` để chặn vĩnh viễn). Các cảnh báo khác dùng `DEFAULT_CONTAINMENT` (chặn vĩnh viễn).
+   - `KB3_WEB_BRUTE_FORCE`: mặc định `BRUTE_FORCE_BLOCK_TTL=0` (**chặn vĩnh viễn** cho tới khi quản trị viên gỡ thủ công; có thể đặt `> 0` để tạm chặn theo TTL giây). Các cảnh báo khác dùng `DEFAULT_CONTAINMENT` (chặn vĩnh viễn).
    - Cơ chế `_TEMP_BLOCK_CROSS_SOURCE_GUARD` ngăn Webhook chặn lại cùng IP đang trong chu kỳ tạm chặn của Bridge (và ngược lại), đồng thời cho phép nâng cấp ngay từ chặn tạm sang chặn vĩnh viễn khi có cảnh báo nghiêm trọng hơn.
 
 ---
@@ -486,7 +486,7 @@ Xem hướng dẫn thao tác chi tiết từng bước trong [HUONG_DAN_THUC_HAN
 | `SOAR_WHITELIST` | `127.0.0.1,192.168.122.1,192.168.122.101,192.168.122.102` | Danh sách IP không bao giờ tự chặn |
 | `POLL_INTERVAL` | `2` | Chu kỳ SOAR poll `/api/alerts` (giây) |
 | `BLOCK_COOLDOWN` | `10` | Thời gian chờ tối thiểu giữa 2 lần chặn cùng 1 IP (giây) |
-| `BRUTE_FORCE_BLOCK_TTL` | `60` | TTL chặn tạm cho KB3 (giây; `0` = vĩnh viễn) |
+| `BRUTE_FORCE_BLOCK_TTL` | `0` | TTL chặn cho KB3 (giây; mặc định `0` = vĩnh viễn) |
 | `WEBHOOK_HOST` / `WEBHOOK_PORT` | `127.0.0.1` / `5050` | Host & cổng nhận Splunk Webhook |
 | `SPLUNK_WEBHOOK_TOKEN` | *(trống)* | Token xác thực Webhook (hỗ trợ `X-Webhook-Token`, `?token=`, `Bearer`) |
 | `ENABLE_POLLING` | `true` | `true` = chạy cả Polling + Webhook; `false` = chỉ Webhook |
@@ -519,7 +519,7 @@ cd ~/ltkb
 # Quản trị SOAR & Blacklist
 python3 ip_ctl.py test                       # Kiểm tra kết nối Response API & Bridge
 python3 ip_ctl.py list                       # Xem blacklist kèm TTL còn lại
-python3 ip_ctl.py block <IP> --ttl 60        # Chặn thủ công IP (ttl=0 là vĩnh viễn)
+python3 ip_ctl.py block <IP>                 # Chặn thủ công vĩnh viễn (thêm --ttl 60 nếu muốn tạm chặn)
 python3 ip_ctl.py unblock <IP | --all>       # Gỡ chặn 1 IP hoặc dọn sạch blacklist
 
 # Lưu trữ, toàn vẹn HMAC-SHA256 & vòng đời dữ liệu

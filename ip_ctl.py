@@ -105,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_blk = sub.add_parser("block", help="Chặn thủ công một địa chỉ IP")
     p_blk.add_argument("ip", help="Địa chỉ IPv4 cần chặn")
-    p_blk.add_argument("--ttl", type=int, default=60, help="Thời gian tạm chặn (giây; 0 = vĩnh viễn)")
+    p_blk.add_argument("--ttl", type=int, default=0, help="Thời gian tạm chặn (giây; mặc định 0 = vĩnh viễn)")
     p_blk.add_argument("--reason", default="manual_cli_block", help="Lý do chặn")
 
     p_ub = sub.add_parser("unblock", help="Gỡ chặn một IP hoặc toàn bộ blacklist")
